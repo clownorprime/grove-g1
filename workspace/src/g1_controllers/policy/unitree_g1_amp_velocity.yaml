@@ -1,0 +1,161 @@
+models:
+  G1-Amp-Velocity:
+    inputs:
+      - name: obs
+        dtype: float32
+        shape: [1, 99]
+        type: tensor
+        kind: observation
+    outputs:
+      - name: actions
+        dtype: float32
+        shape: [1, 29]
+        type: tensor
+        kind: action/joint/position/relative
+    parameters:
+      model_path: amp_velocity.onnx
+      md5sum: 14bbe367a47dc2263e05c18d7db5e1e6
+      sha256sum: f71431224943a1c0b6cf7ccb40f18cfa6db67adfe5425dee7254fbe9553d96f8
+      device: cpu
+      backend: onnxruntime
+pipeline:
+  data_flow: {}
+  feedback_connections: {}
+  inputs:
+    G1-Amp-Velocity: [obs]
+  outputs:
+    G1-Amp-Velocity: [actions]
+semantic:
+  observations:
+    - name: base_lin_vel
+      mapping: [obs]
+      slice: [0, 3]
+      frame: body
+      units: m/s
+    - name: base_ang_vel
+      mapping: [obs]
+      slice: [3, 6]
+      frame: body
+      units: rad/s
+    - name: projected_gravity
+      mapping: [obs]
+      slice: [6, 9]
+    - name: joint_pos
+      mapping: [obs]
+      slice: [9, 38]
+      units: rad
+      relative_to: default_joint_pos
+      encoder_bias: true
+    - name: joint_vel
+      mapping: [obs]
+      slice: [38, 67]
+      units: rad/s
+      relative_to: default_joint_vel
+    - name: actions
+      mapping: [obs]
+      slice: [67, 96]
+      source: previous_raw_actions
+    - name: command
+      mapping: [obs]
+      slice: [96, 99]
+      element_names: [lin_x, lin_y, ang_z]
+  actions:
+    - name: joint_position_action
+      mapping: [actions]
+      class_type: JointPositionAction
+      output: raw_relative_action
+      target_formula: default_joint_pos + action_scale * actions - encoder_bias
+      joint_names:
+        - left_hip_pitch_joint
+        - left_hip_roll_joint
+        - left_hip_yaw_joint
+        - left_knee_joint
+        - left_ankle_pitch_joint
+        - left_ankle_roll_joint
+        - right_hip_pitch_joint
+        - right_hip_roll_joint
+        - right_hip_yaw_joint
+        - right_knee_joint
+        - right_ankle_pitch_joint
+        - right_ankle_roll_joint
+        - waist_yaw_joint
+        - waist_roll_joint
+        - waist_pitch_joint
+        - left_shoulder_pitch_joint
+        - left_shoulder_roll_joint
+        - left_shoulder_yaw_joint
+        - left_elbow_joint
+        - left_wrist_roll_joint
+        - left_wrist_pitch_joint
+        - left_wrist_yaw_joint
+        - right_shoulder_pitch_joint
+        - right_shoulder_roll_joint
+        - right_shoulder_yaw_joint
+        - right_elbow_joint
+        - right_wrist_roll_joint
+        - right_wrist_pitch_joint
+        - right_wrist_yaw_joint
+      default_joint_pos:
+        - -0.312
+        - 0.0
+        - 0.0
+        - 0.669
+        - -0.363
+        - 0.0
+        - -0.312
+        - 0.0
+        - 0.0
+        - 0.669
+        - -0.363
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.2
+        - 0.2
+        - 0.0
+        - 0.6
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.2
+        - -0.2
+        - 0.0
+        - 0.6
+        - 0.0
+        - 0.0
+        - 0.0
+      action_scale:
+        - 0.5475464629911068
+        - 0.35066146637882434
+        - 0.5475464629911068
+        - 0.35066146637882434
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.5475464629911068
+        - 0.35066146637882434
+        - 0.5475464629911068
+        - 0.35066146637882434
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.5475464629911068
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.07450087032950714
+        - 0.07450087032950714
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.43857731392336724
+        - 0.07450087032950714
+        - 0.07450087032950714
+  scene:
+    physics_dt: 0.005
+    dt: 0.02
+    decimation: 4

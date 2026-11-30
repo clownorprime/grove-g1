@@ -357,6 +357,8 @@ def _launch_setup(context, *args, **kwargs):
 
     actions.append(_cleanup_on_shutdown(_stage_scene(world, sensors, pin_pelvis)))
     actions += _simulator(sim_env, headless, sim_start_delay_s)
+    if LaunchConfiguration("start_control").perform(context).lower() != "true":
+        return actions
     actions.append(
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
@@ -376,6 +378,7 @@ def _launch_setup(context, *args, **kwargs):
 def generate_launch_description():
     return LaunchDescription(
         [
+            DeclareLaunchArgument("start_control", default_value="true"),
             DeclareLaunchArgument(
                 "headless",
                 default_value="true",

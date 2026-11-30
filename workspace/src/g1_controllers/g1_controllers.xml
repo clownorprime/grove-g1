@@ -24,6 +24,12 @@
     </class>
   </library>
 
+  <library path="g1_amp_controller">
+    <class name="g1_controllers/G1AmpController" type="g1_controllers::G1AmpController" base_class_type="controller_interface::ControllerInterface">
+      <description>Runs the full-body AMP velocity policy over all 29 G1 joints.</description>
+    </class>
+  </library>
+
   <library path="g1_safety_controller">
     <class name="g1_controllers/G1SafetyController"
            type="g1_controllers::G1SafetyController"

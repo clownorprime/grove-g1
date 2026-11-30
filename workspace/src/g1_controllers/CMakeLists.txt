@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 project(g1_controllers)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/g1_common.cmake)
+set(CMAKE_EXPORT_COMPILE_COMMANDS 1)
 
 # --- dependencies ----------------------------------------------------------
 
@@ -29,6 +30,11 @@ g1_target_defaults(g1_agile_policy)
 target_include_directories(g1_agile_policy SYSTEM PUBLIC ${ONNXRUNTIME_INCLUDE_DIR})
 target_link_libraries(g1_agile_policy PUBLIC ${ONNXRUNTIME_LIBRARY})
 
+add_library(g1_amp_policy SHARED src/amp_policy.cpp)
+g1_target_defaults(g1_amp_policy)
+target_include_directories(g1_amp_policy SYSTEM PUBLIC ${ONNXRUNTIME_INCLUDE_DIR})
+target_link_libraries(g1_amp_policy PUBLIC ${ONNXRUNTIME_LIBRARY})
+
 add_library(g1_freeze_controller SHARED src/g1_freeze_controller.cpp)
 g1_target_defaults(g1_freeze_controller)
 target_link_libraries(g1_freeze_controller PUBLIC
@@ -54,6 +60,13 @@ target_link_libraries(g1_agile_controller PUBLIC
   ${std_msgs_TARGETS}
 )
 
+add_library(g1_amp_controller SHARED src/g1_amp_controller.cpp)
+g1_target_defaults(g1_amp_controller)
+target_link_libraries(g1_amp_controller PUBLIC
+  g1_amp_policy ament_index_cpp::ament_index_cpp controller_interface::controller_interface
+  hardware_interface::hardware_interface pluginlib::pluginlib rclcpp::rclcpp
+  rclcpp_lifecycle::rclcpp_lifecycle realtime_tools::realtime_tools ${geometry_msgs_TARGETS})
+
 add_library(g1_safety_controller SHARED src/g1_safety_controller.cpp)
 g1_target_defaults(g1_safety_controller)
 target_link_libraries(g1_safety_controller PUBLIC
@@ -72,7 +85,7 @@ pluginlib_export_plugin_description_file(controller_interface g1_controllers.xml
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY config policy DESTINATION share/${PROJECT_NAME})
 install(
-  TARGETS g1_agile_policy g1_freeze_controller g1_agile_controller g1_safety_controller
+  TARGETS g1_agile_policy g1_amp_policy g1_freeze_controller g1_agile_controller g1_amp_controller g1_safety_controller
   EXPORT export_${PROJECT_NAME}
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib

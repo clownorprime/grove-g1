@@ -95,7 +95,7 @@ def _control_node(overrides):
     command = (
         "ros2 run controller_manager ros2_control_node --ros-args "
         "-r '~/robot_description:=/robot_description' "
-        f"--params-file {CONTROLLERS_YAML}" + (f" --params-file {overrides}" if overrides else "")
+        + f"--params-file {CONTROLLERS_YAML}" + (f" --params-file {overrides}" if overrides else "")
     )
     return ExecuteProcess(
         cmd=["bash", "-c", _SIGNAL_FORWARDING_WRAPPER.format(command=command)],
