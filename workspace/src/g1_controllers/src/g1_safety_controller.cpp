@@ -136,6 +136,8 @@ G1SafetyController::on_configure(const rclcpp_lifecycle::State& /*previous_state
     {
         switch_client_ = get_node()->create_client<controller_manager_msgs::srv::SwitchController>(
             "/controller_manager/switch_controller");
+        list_client_ = get_node()->create_client<controller_manager_msgs::srv::ListControllers>(
+            "/controller_manager/list_controllers");
     }
     return controller_interface::CallbackReturn::SUCCESS;
 }
@@ -364,41 +366,54 @@ void G1SafetyController::requestEmergencySwitch()
 {
     if (!emergency_latched_.load() || switch_pending_ ||
         std::chrono::steady_clock::now() < next_switch_attempt_ || !switch_client_ ||
-        !switch_client_->service_is_ready())
+        !switch_client_->service_is_ready() || !list_client_ || !list_client_->service_is_ready())
     {
         return;
     }
     switch_pending_ = true;
 
-    using controller_manager_msgs::srv::SwitchController;
-    auto request                    = std::make_shared<SwitchController::Request>();
-    request->activate_controllers   = { emergency_controller_ };
-    request->deactivate_controllers = preceding_controllers_;
-    request->deactivate_controllers.emplace_back(get_node()->get_name());
-    // All or nothing. Best effort could take the legs' owners down and still drop a freeze that
-    // cannot activate, leaving them unpowered; a refusal keeps this controller holding.
-    request->strictness = SwitchController::Request::STRICT;
-    switch_client_->async_send_request(
-        request,
-        // rclcpp matches the callback signature exactly, so the future is taken by value.
-        // NOLINTNEXTLINE(performance-unnecessary-value-param)
-        [this](rclcpp::Client<SwitchController>::SharedFuture future) {
-            const auto& response = future.get();
-            if (response->ok)
+    using controller_manager_msgs::srv::ListControllers;
+    list_client_->async_send_request(
+        std::make_shared<ListControllers::Request>(),
+        [this](rclcpp::Client<ListControllers>::SharedFuture state_future) {
+            using controller_manager_msgs::srv::SwitchController;
+            auto request                  = std::make_shared<SwitchController::Request>();
+            request->activate_controllers = { emergency_controller_ };
+            for (const auto& controller : state_future.get()->controller)
             {
-                RCLCPP_WARN(
-                    get_node()->get_logger(),
-                    "'%s' holds the legs now",
-                    emergency_controller_.c_str());
-                return;
+                if (controller.state == "active" &&
+                    std::find(
+                        preceding_controllers_.begin(),
+                        preceding_controllers_.end(),
+                        controller.name) != preceding_controllers_.end())
+                    request->deactivate_controllers.push_back(controller.name);
             }
-            RCLCPP_ERROR(
-                get_node()->get_logger(),
-                "the switch to '%s' was refused, still holding the last safe pose: %s",
-                emergency_controller_.c_str(),
-                response->message.c_str());
-            next_switch_attempt_ = std::chrono::steady_clock::now() + kSwitchRetryPeriod;
-            switch_pending_      = false;
+            request->deactivate_controllers.emplace_back(get_node()->get_name());
+            // All or nothing. Best effort could take the legs' owners down and still drop a freeze that
+            // cannot activate, leaving them unpowered; a refusal keeps this controller holding.
+            request->strictness = SwitchController::Request::STRICT;
+            switch_client_->async_send_request(
+                request,
+                // rclcpp matches the callback signature exactly, so the future is taken by value.
+                // NOLINTNEXTLINE(performance-unnecessary-value-param)
+                [this](rclcpp::Client<SwitchController>::SharedFuture future) {
+                    const auto& response = future.get();
+                    if (response->ok)
+                    {
+                        RCLCPP_WARN(
+                            get_node()->get_logger(),
+                            "'%s' holds the legs now",
+                            emergency_controller_.c_str());
+                        return;
+                    }
+                    RCLCPP_ERROR(
+                        get_node()->get_logger(),
+                        "the switch to '%s' was refused, still holding the last safe pose: %s",
+                        emergency_controller_.c_str(),
+                        response->message.c_str());
+                    next_switch_attempt_ = std::chrono::steady_clock::now() + kSwitchRetryPeriod;
+                    switch_pending_      = false;
+                });
         });
 }
 

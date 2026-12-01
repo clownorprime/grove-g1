@@ -12,6 +12,8 @@ inline constexpr std::size_t kAmpJointCount = 29;
 struct AmpObservation
 {
     std::array<float, 99> values{};
+    /// Body-frame commanded vx, vy (m/s) and yaw rate (rad/s).
+    std::array<float, 3> velocity_command{};
 };
 struct AmpAction
 {

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+ <name>g1_football</name><version>0.1.0</version>
+ <description>G1 soccer policy, C++ randomized ball scene preparation, and simulation truth bridge.</description>
+ <maintainer email="root@example.com">G1 maintainers</maintainer><license>BSD-3-Clause</license>
+ <buildtool_depend>ament_cmake</buildtool_depend>
+ <depend>ament_index_cpp</depend><depend>controller_interface</depend><depend>pluginlib</depend>
+ <depend>rclcpp</depend><depend>rclcpp_lifecycle</depend><depend>realtime_tools</depend>
+ <depend>geometry_msgs</depend><depend>std_msgs</depend><depend>controller_manager_msgs</depend><depend>g1_controllers</depend><depend>eigen</depend><depend>yaml-cpp</depend>
+ <build_depend>libminizip-dev</build_depend>
+ <exec_depend>g1_description</exec_depend><exec_depend>g1_hardware_interface</exec_depend><exec_depend>g1_hand_interface</exec_depend>
+ <exec_depend>controller_manager</exec_depend><exec_depend>joint_state_broadcaster</exec_depend><exec_depend>imu_sensor_broadcaster</exec_depend><exec_depend>robot_state_publisher</exec_depend><exec_depend>xacro</exec_depend>
+ <exec_depend>launch_ros</exec_depend><exec_depend>ament_index_python</exec_depend>
+ <test_depend>ament_cmake_gtest</test_depend>
+ <export><build_type>ament_cmake</build_type></export>
+</package>

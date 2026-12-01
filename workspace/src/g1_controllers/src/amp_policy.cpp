@@ -23,6 +23,10 @@ AmpPolicy::AmpPolicy(const std::string& model_path)
 bool AmpPolicy::run(const AmpObservation& observation, AmpAction& action) noexcept
 {
     observation_ = observation;
+    for (std::size_t i = 0; i < observation_.velocity_command.size(); ++i)
+    {
+        observation_.values[96 + i] = observation_.velocity_command[i];
+    }
     // The controller packs the previous raw action in the YAML-defined observation slot.
     constexpr std::array<int64_t, 2> in_shape{ 1, 99 }, out_shape{ 1, 29 };
     try

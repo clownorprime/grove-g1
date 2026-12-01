@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "controller_interface/chainable_controller_interface.hpp"
+#include "controller_manager_msgs/srv/list_controllers.hpp"
 #include "controller_manager_msgs/srv/switch_controller.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_lifecycle/state.hpp"
@@ -143,6 +144,7 @@ private:
     rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr parameter_callback_;
 
     rclcpp::Client<controller_manager_msgs::srv::SwitchController>::SharedPtr switch_client_;
+    rclcpp::Client<controller_manager_msgs::srv::ListControllers>::SharedPtr  list_client_;
     /// Sends the emergency switch from the executor thread, keeping the service call off the loop.
     rclcpp::TimerBase::SharedPtr emergency_timer_;
 };

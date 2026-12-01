@@ -41,6 +41,7 @@ controller_interface::CallbackReturn G1AmpController::on_init()
 {
     auto_declare<std::string>("model_path", "");
     auto_declare<std::string>("cmd_vel_topic", "/cmd_vel");
+    auto_declare<std::string>("base_velocity_topic", "");
     auto_declare<std::string>("imu_sensor_name", "imu");
     auto_declare<int>("decimation", 4);
     for (const auto* name : { "kp", "kd", "default_joint_position", "action_scale" })
@@ -109,6 +110,15 @@ controller_interface::CallbackReturn G1AmpController::on_configure(const rclcpp_
             e.what());
         return controller_interface::CallbackReturn::ERROR;
     }
+    base_velocity_.writeFromNonRT(geometry_msgs::msg::TwistStamped{});
+    auto velocity_topic = get_node()->get_parameter("base_velocity_topic").as_string();
+    if (!velocity_topic.empty())
+        velocity_sub_ = get_node()->create_subscription<geometry_msgs::msg::TwistStamped>(
+            velocity_topic,
+            rclcpp::QoS(1).reliable(),
+            [this](geometry_msgs::msg::TwistStamped::ConstSharedPtr msg) {
+                base_velocity_.writeFromNonRT(*msg);
+            });
     command_buffer_.writeFromNonRT(geometry_msgs::msg::Twist{});
     subscriber_ = n->create_subscription<geometry_msgs::msg::Twist>(
         cmd_vel_topic_,
@@ -216,11 +226,23 @@ G1AmpController::update(const rclcpp::Time& t, const rclcpp::Duration&)
     double stamp      = last_command_seconds_.load();
     bool   stale      = stamp <= 0 || (timeout_ > 0 && t.seconds() - stamp > timeout_);
     auto   put        = [&](size_t i, double v, double m) {
-        observation_.values[i] = static_cast<float>(stale ? 0 : clamp(v, m));
+        observation_.velocity_command[i] = static_cast<float>(stale ? 0 : clamp(v, m));
     };
-    put(96, c.linear.x, max_linear_);
-    put(97, c.linear.y, max_linear_);
-    put(98, c.angular.z, max_angular_);
+    put(0, c.linear.x, max_linear_);
+    put(1, c.linear.y, max_linear_);
+    put(2, c.angular.z, max_angular_);
+    const auto& velocity = *base_velocity_.readFromRT();
+    if (velocity.header.frame_id == "pelvis" &&
+        std::abs(t.seconds() - rclcpp::Time(velocity.header.stamp).seconds()) < 0.25)
+    {
+        observation_.values[0] = static_cast<float>(velocity.twist.linear.x);
+        observation_.values[1] = static_cast<float>(velocity.twist.linear.y);
+        observation_.values[2] = static_cast<float>(velocity.twist.linear.z);
+    }
+    else
+    {
+        observation_.values[0] = observation_.values[1] = observation_.values[2] = 0.0F;
+    }
     packObservation();
     // AMP observation carries the previous raw action in [67, 96).
     for (size_t i = 0; i < 29; ++i)

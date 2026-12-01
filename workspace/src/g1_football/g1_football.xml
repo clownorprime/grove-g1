@@ -1,0 +1,7 @@
+<class_libraries>
+ <library path="soccer_controller">
+  <class name="g1_football/SoccerController" type="g1_football::SoccerController" base_class_type="controller_interface::ControllerInterface">
+   <description>Multi-motion soccer actor using MuJoCo ground truth, chained through the G1 safety stage.</description>
+  </class>
+ </library>
+</class_libraries>
