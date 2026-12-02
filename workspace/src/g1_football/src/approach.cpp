@@ -45,13 +45,15 @@ class Approach : public rclcpp::Node
         RCLCPP_INFO_THROTTLE(
             get_logger(),
             *get_clock(),
-            2000,
-            "Approach position=(%.3f,%.3f), error=%.3f m yaw_error=%.3f rad",
+            200,
+            "Approach position=(%.3f,%.3f), error=%.3f m error.x=%.3f error.y=%.3f yaw_error=%.3f rad",
             base_.x(),
             base_.y(),
             delta.head<2>().norm(),
+            delta.x(),
+            delta.y(),
             angle);
-        if (delta.head<2>().norm() < 0.3 && std::abs(angle) < 0.2)
+        if (delta.head<2>().norm() < 0.08 && std::abs(angle) < 0.08)
         {
             cmd_->publish(cmd);
             if (settled_ == 0)
@@ -84,9 +86,9 @@ class Approach : public rclcpp::Node
         settled_ = 0;
         integral_ += delta.head<2>() * 0.05;
         integral_     = integral_.cwiseMax(-0.6).cwiseMin(0.6);
-        cmd.linear.x  = std::clamp(delta.x() * 0.8 + integral_.x() * 0.2, -0.3, 0.3);
-        cmd.linear.y  = std::clamp(delta.y() * 0.8 + integral_.y() * 0.2, -0.18, 0.18);
-        cmd.angular.z = std::clamp(angle * 0.8, -0.3, 0.3);
+        cmd.linear.x  = std::clamp(delta.x() * 2.8 + integral_.x() * 0.5, -0.3, 0.3);
+        cmd.linear.y  = std::clamp(delta.y() * 3.8 + integral_.y() * 0.5, -0.4, 0.4);
+        cmd.angular.z = std::clamp(angle * 4, -0.3, 0.3);
         cmd_->publish(cmd);
     }
 
@@ -204,7 +206,7 @@ public:
                     target_.y(),
                     heading_);
             });
-        timer_ = create_wall_timer(std::chrono::milliseconds(50), [this] { tick(); });
+        timer_ = create_wall_timer(std::chrono::milliseconds(10), [this] { tick(); });
     }
 };
 int main(int argc, char** argv)

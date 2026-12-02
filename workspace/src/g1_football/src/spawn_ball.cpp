@@ -80,8 +80,8 @@ int main(int argc, char** argv)
             std::atan2(2 * (q.w() * q.z() + q.x() * q.y()), 1 - 2 * (q.y() * q.y() + q.z() * q.z()));
         long         seed = std::stol(argv[4]);
         std::mt19937 gen(seed < 0 ? std::random_device{}() : unsigned(seed));
-        double       x = std::uniform_real_distribution<double>(1.0, 2.0)(gen),
-               y       = std::uniform_real_distribution<double>(-.2, .2)(gen);
+        double       x = std::uniform_real_distribution<double>(2.0, 3.0)(gen),
+               y       = std::uniform_real_distribution<double>(-1.0, 1.0)(gen);
         double wx      = d->xpos[3 * body] + std::cos(heading) * x - std::sin(heading) * y,
                wy      = d->xpos[3 * body + 1] + std::sin(heading) * x + std::cos(heading) * y;
         auto               ball = read(share / "football_description/ball.xml");
